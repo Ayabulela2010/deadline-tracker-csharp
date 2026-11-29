@@ -4,8 +4,8 @@ A console app for tracking module assignments and due dates.
 Built as a hands-on way to learn C# and .NET.
 
 ## Status
-**Phase 1 complete:** console app with in-memory storage (`v0.1-console`).
-Next: saving data to SQL Server with Entity Framework Core.
+**Phase 2 complete:** data stored in SQL Server with EF Core (v0.2-efcore).
+Next: Phase 3, restructuring the code into layers and adding tests.
 
 ## Features
 - Add assignments with a title, module code and due date
@@ -13,17 +13,22 @@ Next: saving data to SQL Server with Entity Framework Core.
 - Mark assignments as done
 - Delete assignments
 - Show assignments due in the next 7 days
+- Data is saved in SQL Server, so it survives closing the program.
 
 ## Roadmap
 - [x] Phase 1: Console app, in-memory (classes, enums, LINQ)
-- [ ] Phase 2: SQL Server + Entity Framework Core
+- [x] Phase 2: SQL Server + Entity Framework Core
 
 ## What I'm learning
 See [docs/learning-log.md](docs/learning-log.md).
 
 ## Running locally
-1. Install the .NET 10 SDK
-2. Clone the repo
-3. In the project folder, run `dotnet run`
+**Requirements:** .NET 10 SDK and a SQL Server instance (e.g. SQL Server Express)
 
-Note: data is lost when the program closes until Phase 2 adds the database.
+1. Clone the repo
+2. Open `AppDbContext.cs` and change the server name in the connection string
+   to match your SQL Server instance
+3. Install the EF Core tool (once): `dotnet tool install --global dotnet-ef`
+4. In the project folder, create the database: `dotnet ef database update`
+5. Run the app: `dotnet run`
+
