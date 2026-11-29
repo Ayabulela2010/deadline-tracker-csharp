@@ -1,8 +1,9 @@
 ﻿// Allows use of Assignment and Status classes without needing to specify the namespace.
 using DeadlineTracker.Console;
 
-var assignments = new List<Assignment>(); // Store all assignments in a list.
-var nextId = 1; // counter to give each assignment a unique id, start at 1.
+// Opens a connection to the database through DbContext.
+// "Using var" means it is closed and cleaned up  automatically when the program ends.
+using var db = new AppDbContext();
 var running = true; // Controls the menu loop. Setting to false ends program.
 
 // The main loop: Show the menu, read a choice, act on it and repeat.
@@ -69,7 +70,7 @@ void AddAssignment()
     DateTime dueDate;
     Console.Write("Due date (yyyy-MM-dd): ");
 
-    // TryPasrseExact returns true if the input string can be converted to a DateTime using the specified format.
+    // TryParseExact returns true if the input string can be converted to a DateTime using the specified format.
     // CultureInfo.InvariantCulture means "use the same rules for all computers, don't rely on local settings".
     while (!DateTime.TryParseExact(Console.ReadLine(), "yyyy-MM-dd",
            System.Globalization.CultureInfo.InvariantCulture,
@@ -77,14 +78,18 @@ void AddAssignment()
     {
         Console.Write("Invalid date. Use yyyy-MM-dd: ");
     }
-
-    assignments.Add(new Assignment
+    // Add only marks the new assignments as "to be saved".
+    // Assignment Id is set by SQL Server.
+    db.Assignments.Add(new Assignment
     {
-        Id = nextId++, // use current value and then increment for next assignment.
         Title = title,
         ModuleCode = moduleCode,
         DueDate = dueDate,
     });
+
+    // saveChanges() sends everything marked so far to the database.
+    // Without this line, nothing stored.
+    db.SaveChanges();
 
     Console.WriteLine("assignment added.");
 }
@@ -93,14 +98,14 @@ void AddAssignment()
 void ListAssignments()
 {
     // Any() is a LINQ method: true if the list has at least one item.
-    if (!assignments.Any())
+    if (!db.Assignments.Any())
     {
         Console.WriteLine("No assignments yet.");
         return;
     }
 
     // OrderBy is a LINQ method: sorts the list by the DueDate property.
-    foreach (var a in assignments.OrderBy(a => a.DueDate))
+    foreach (var a in db.Assignments.OrderBy(a => a.DueDate))
     {
         PrintAssignment(a);
     }
@@ -128,7 +133,7 @@ Assignment? AskForAssignment()
     }
 
     // FirstOrDefault is LINQ: returns the first item that matches the condition, or null if none match.
-    var assignment = assignments.FirstOrDefault(a => a.Id == id);
+    var assignment = db.Assignments.FirstOrDefault(a => a.Id == id);
 
     if (assignment == null)
     {
@@ -145,6 +150,7 @@ void MarkAsDone()
 
     assignment.Status = Status.Done; // Change assignment status.
     Console.WriteLine("Marked as done.");
+    db.SaveChanges(); // Save changes to the database.
 }
 
 // Removes an assignment from the list.
@@ -153,8 +159,9 @@ void DeleteAssignment()
     var assignment = AskForAssignment();
     if (assignment == null) return;
 
-    assignments.Remove(assignment);
+    db.Assignments.Remove(assignment);
     Console.WriteLine("Assignment deleted.");
+    db.SaveChanges();
 }
 
 // Shows unfinished assignments due in the next 7 days.
@@ -165,7 +172,7 @@ void ListDueThisWeek()
     var nextWeek = today.AddDays(7);
 
     // Where is LINQ's filter. Only items where the condition is true are kept.
-    var dueSoon = assignments
+    var dueSoon = db.Assignments
         .Where(a => a.Status != Status.Done
                     && a.DueDate.Date >= today
                     && a.DueDate.Date <= nextWeek)
@@ -183,6 +190,3 @@ void ListDueThisWeek()
         PrintAssignment(a);
     }
 }
-
-
-
